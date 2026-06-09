@@ -1,0 +1,2661 @@
+<!DOCTYPE html>
+<!-- stayinn-dashboard v5-perfis -->
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stay Inn • Dashboard de Reservas</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #0F2747; --navy-light: #1E3A5F; --gold: #C8A95E; --gold-soft: #E5D9B8;
+    --bg: #F4F6F9; --card: #FFFFFF; --text: #1A1A2E; --muted: #6B7280;
+    --border: #E5E7EB; --success: #2D7A4F; --success-soft: #D4EDDA;
+    --warning: #D4A03E; --warning-soft: #FFF3CD; --danger: #B83A3A;
+    --danger-soft: #F8D7DA; --info: #1976D2; --info-soft: #D1ECF1;
+    --gray-soft: #E2E3E5; --purple-soft: #E2DBF0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  .container { max-width: 1280px; margin: 0 auto; padding: 24px; }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, var(--navy), var(--navy-light));
+    color: white; padding: 36px 44px; border-radius: 16px; margin-bottom: 20px;
+    box-shadow: 0 6px 20px rgba(15,39,71,0.16); position: relative;
+  }
+  .hero .brand {
+    font-size: 11px; letter-spacing: 3px; color: var(--gold);
+    font-weight: 600; margin-bottom: 6px; text-transform: uppercase;
+  }
+  .hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .hero h1 [contenteditable] {
+    border-bottom: 2px dashed rgba(200,169,94,0.3);
+    padding: 0 4px; outline: none; min-width: 200px; display: inline-block;
+  }
+  .hero h1 [contenteditable]:focus { border-bottom-color: var(--gold); }
+  .hero h1 [contenteditable]:empty:before { content: attr(data-placeholder); color: rgba(255,255,255,0.4); }
+  .hero .period {
+    margin-top: 12px; display: inline-block; padding: 6px 14px;
+    background: rgba(200,169,94,0.18); border: 1px solid var(--gold);
+    border-radius: 20px; font-size: 13px; font-weight: 600; color: var(--gold);
+  }
+  .hero .period [contenteditable] { outline: none; min-width: 100px; display: inline-block; }
+  .hero .period [contenteditable]:empty:before { content: attr(data-placeholder); color: rgba(200,169,94,0.5); }
+  .hero-actions {
+    position: absolute; top: 24px; right: 24px; display: flex; gap: 8px;
+  }
+  .hero-actions button {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(200,169,94,0.3);
+    color: white; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    font-size: 12px; font-weight: 600; transition: all 0.2s;
+  }
+  .hero-actions button:hover { background: rgba(200,169,94,0.2); }
+
+  /* Upload zone */
+  .upload-zone {
+    background: white; border-radius: 12px; padding: 28px; margin-bottom: 20px;
+    border: 2px dashed var(--border); transition: all 0.2s; text-align: center;
+  }
+  .upload-zone:hover, .upload-zone.dragging {
+    border-color: var(--gold); background: #FFFCF5;
+  }
+  .upload-zone.has-data { border-color: var(--success); border-style: solid; background: white; text-align: left; padding: 18px 24px; }
+  .upload-icon { font-size: 36px; margin-bottom: 8px; opacity: 0.6; }
+  .upload-title { font-size: 16px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+  .upload-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .upload-zone.has-data .upload-icon { font-size: 20px; display: inline; margin-right: 8px; }
+  .upload-zone.has-data .upload-title { display: inline; color: var(--success); }
+  .upload-actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .upload-zone.has-data .upload-actions { justify-content: flex-start; margin-top: 12px; }
+
+  .btn {
+    padding: 10px 18px; border: none; border-radius: 8px; font-weight: 600;
+    font-size: 13px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-primary { background: var(--navy); color: white; }
+  .btn-primary:hover { background: var(--navy-light); }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: white; }
+  .btn-gold { background: var(--gold); color: var(--navy); }
+  .btn-gold:hover { background: #d6b770; }
+  .btn-danger { background: white; color: var(--danger); border: 1px solid var(--danger-soft); }
+  .btn-danger:hover { background: var(--danger-soft); }
+
+  /* Settings panel */
+  .settings-panel {
+    background: white; border-radius: 12px; margin-bottom: 20px;
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .settings-header {
+    padding: 16px 22px; cursor: pointer; display: flex;
+    justify-content: space-between; align-items: center;
+    background: linear-gradient(to right, #FAFBFC, white);
+  }
+  .settings-header h3 {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.2px; color: var(--navy);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .settings-header h3::before {
+    content: ''; width: 8px; height: 8px;
+    background: var(--gold); border-radius: 50%;
+  }
+  .settings-body { padding: 22px 24px; border-top: 1px solid var(--border); display: none; }
+  .settings-body.open { display: block; }
+  .toggle-icon { color: var(--muted); font-size: 14px; transition: transform 0.2s; }
+  .toggle-icon.open { transform: rotate(180deg); }
+
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .settings-group h4 {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--muted); margin-bottom: 12px;
+  }
+  .settings-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .settings-row label {
+    font-size: 13px; color: var(--text); flex: 1;
+  }
+  .settings-row input {
+    padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; width: 80px; text-align: center;
+  }
+  .settings-row input:focus { outline: none; border-color: var(--navy); }
+  .royalty-big {
+    background: linear-gradient(135deg, #FFFCF5, #FFF8E5);
+    border: 2px solid var(--gold); border-radius: 12px;
+    padding: 18px 22px; margin-bottom: 16px;
+  }
+  .royalty-big label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--navy); display: block; margin-bottom: 8px;
+  }
+  .royalty-big input {
+    font-size: 32px; font-weight: 700; color: var(--navy);
+    width: 100px; padding: 4px 8px; border: none; background: transparent;
+    text-align: center; border-bottom: 2px solid var(--gold);
+  }
+  .royalty-big .pct { font-size: 28px; font-weight: 700; color: var(--navy); }
+  .royalty-big small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+
+  .channels-table { width: 100%; font-size: 13px; }
+  .channels-table th {
+    text-align: left; padding: 8px 10px; font-size: 11px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+  }
+  .channels-table th.center { text-align: center; }
+  .channels-table td { padding: 6px 8px; border-bottom: 1px solid #F0F0F0; }
+  .channels-table td.center { text-align: center; }
+  .channels-table input[type="text"] {
+    width: 100%; padding: 4px 8px; border: 1px solid transparent;
+    border-radius: 4px; font-size: 13px; background: transparent;
+  }
+  .channels-table input[type="text"]:focus, .channels-table input[type="text"]:hover {
+    border-color: var(--border); background: white; outline: none;
+  }
+  .channels-table input[type="number"] {
+    width: 60px; padding: 4px 6px; border: 1px solid var(--border);
+    border-radius: 4px; font-size: 12px; text-align: center;
+  }
+  .channels-table .checkbox-cell { text-align: center; }
+  .channels-table input[type="checkbox"] {
+    width: 16px; height: 16px; accent-color: var(--navy);
+  }
+  .channels-table .remove-btn {
+    background: none; border: none; color: var(--danger);
+    cursor: pointer; font-size: 14px; padding: 0 6px;
+  }
+  .add-channel-btn {
+    margin-top: 10px; padding: 6px 12px; background: var(--bg);
+    border: 1px dashed var(--border); border-radius: 6px;
+    color: var(--navy); cursor: pointer; font-size: 12px; font-weight: 600;
+  }
+  .add-channel-btn:hover { background: #ECEEF2; border-color: var(--navy); }
+
+  /* KPIs */
+  .kpis {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 14px; margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: white; border-radius: 12px; padding: 18px 22px;
+    border: 1px solid var(--border); border-top: 3px solid var(--gold);
+    transition: transform 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15,39,71,0.08); }
+  .kpi-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+  }
+  .kpi-value { font-size: 28px; font-weight: 700; color: var(--navy); letter-spacing: -0.8px; }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* Sections */
+  .section {
+    background: white; border-radius: 12px; padding: 22px 24px;
+    margin-bottom: 18px; border: 1px solid var(--border);
+  }
+  .section-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.2px; color: var(--navy);
+    padding-bottom: 12px; margin-bottom: 14px;
+    border-bottom: 2px solid var(--gold-soft);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::before {
+    content: ''; width: 8px; height: 8px;
+    background: var(--gold); border-radius: 50%;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    text-align: left; padding: 9px 11px; font-size: 11px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--muted); border-bottom: 2px solid var(--border);
+    background: #FAFBFC;
+  }
+  thead th.right { text-align: right; } thead th.center { text-align: center; }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--border); }
+  tbody td.right { text-align: right; } tbody td.center { text-align: center; }
+  tbody tr:hover { background: #FAFBFC; }
+  tbody tr.total {
+    font-weight: 700; background: #F4F6F9; color: var(--navy);
+  }
+  tbody tr.total td {
+    border-top: 2px solid var(--gold); border-bottom: none;
+  }
+  .bar-cell { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .mini-bar {
+    flex: 0 0 60px; height: 6px; background: var(--border); border-radius: 3px;
+    overflow: hidden;
+  }
+  .mini-bar-fill { height: 100%; background: var(--gold); border-radius: 3px; }
+  .chart-container { position: relative; height: 280px; }
+
+  /* Badges */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px;
+    font-size: 11px; font-weight: 600; }
+  .badge-success { background: var(--success-soft); color: #155724; }
+  .badge-warning { background: var(--warning-soft); color: #856404; }
+  .badge-info { background: var(--info-soft); color: #0C5460; }
+  .badge-danger { background: var(--danger-soft); color: #721C24; }
+  .badge-gray { background: var(--gray-soft); color: #383D41; }
+  .badge-purple { background: var(--purple-soft); color: #3C3489; }
+
+  /* Stayinn section */
+  .stayinn {
+    background: linear-gradient(135deg, var(--navy), var(--navy-light));
+    color: white; border-radius: 12px; padding: 26px; margin-bottom: 18px;
+  }
+  .stayinn .section-title { color: var(--gold); border-bottom-color: rgba(200,169,94,0.3); }
+  .stayinn-cards {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+  }
+  .stayinn-card {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(200,169,94,0.25);
+    border-radius: 10px; padding: 16px;
+  }
+  .stayinn-card .label {
+    font-size: 11px; color: var(--gold); font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .stayinn-card .value { font-size: 28px; font-weight: 700; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    background: white; border-radius: 12px; border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--navy); color: white; padding: 14px 22px;
+    border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    font-size: 13px; font-weight: 600;
+    opacity: 0; transform: translateY(20px); pointer-events: none;
+    transition: all 0.3s; z-index: 1000;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+
+  .footer {
+    text-align: center; padding: 24px; color: var(--muted);
+    font-size: 12px; margin-top: 24px;
+  }
+
+  /* Profiles */
+  .profile-bar {
+    background: white; border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 20px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .profile-bar label { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .profile-select {
+    flex: 1; min-width: 200px; padding: 8px 12px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 14px; background: white; cursor: pointer;
+  }
+  .profile-select:focus { outline: none; border-color: var(--gold); }
+  .profile-actions { display: flex; gap: 8px; }
+  .btn-save-profile {
+    background: var(--navy); color: white; border: none; padding: 8px 16px;
+    border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .btn-save-profile:hover { background: var(--navy-light); }
+  .btn-del-profile {
+    background: white; color: var(--danger); border: 1px solid var(--danger);
+    padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  }
+  .btn-del-profile:hover { background: var(--danger-soft); }
+  @media print {
+    .profile-bar { display: none !important; }
+  }
+
+  /* QR Code Pix */
+  .pix-section {
+    display: flex; align-items: center; justify-content: center;
+    gap: 48px; padding: 24px 32px;
+  }
+  .pix-left { flex: 1; text-align: center; }
+  .pix-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--gold); margin-bottom: 10px;
+  }
+  .pix-value {
+    font-size: 56px; font-weight: 800; letter-spacing: -2px; color: #fff; line-height: 1;
+  }
+  .pix-right { text-align: center; }
+  .pix-qr-label {
+    font-size: 15px; font-weight: 700; color: rgba(255,255,255,0.85); margin-bottom: 12px;
+  }
+  .pix-qr-wrap {
+    display: inline-block; background: white; padding: 10px; border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  .pix-qr-wrap img { display: block; }
+  @media (max-width: 600px) {
+    .pix-section { flex-direction: column; gap: 24px; text-align: center; }
+  }
+
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .upload-zone, .settings-panel, .hero-actions, .profile-bar,
+    #uploadZone, #uploadSuccess, .btn, button, .no-print { display: none !important; }
+    .hero { background: var(--navy) !important; }
+    .stayinn { background: var(--navy) !important; }
+    .section, .kpi-card { box-shadow: none; }
+    .container { padding: 0 8px; }
+  }
+
+  @media (max-width: 900px) {
+    .kpis, .stayinn-cards { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .settings-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="hero">
+    <div class="brand">Stay Inn</div>
+    <h1><span id="unidade-input" contenteditable="true" data-placeholder="[ Nome da unidade ]"></span></h1>
+    <div class="period">📅 <span id="periodo-input" contenteditable="true" data-placeholder="ex: Setembro/2024"></span></div>
+    <div class="hero-actions no-print">
+      <button onclick="toggleSettings()">⚙️ Configurações</button>
+      <button onclick="window.print()">🖨️ Imprimir / PDF</button>
+    </div>
+  </div>
+
+  <div class="profile-bar no-print">
+    <label>🏨 Unidade:</label>
+    <select class="profile-select" id="profileSelect" onchange="loadProfile(this.value)">
+      <option value="">— selecionar perfil salvo —</option>
+    </select>
+    <div class="profile-actions">
+      <button class="btn-save-profile" onclick="saveProfile()">💾 Salvar perfil atual</button>
+      <button class="btn-del-profile" onclick="deleteProfile()" title="Excluir perfil selecionado">🗑️</button>
+    </div>
+  </div>
+
+  <div class="upload-zone" id="uploadZone">
+    <div id="uploadDefault">
+      <div class="upload-icon">📥</div>
+      <div class="upload-title">Faça upload do CSV do HQBeds</div>
+      <div class="upload-subtitle">Arraste o arquivo aqui ou clique no botão abaixo<br>(o arquivo .csv que você baixa direto do HQBeds)</div>
+      <div class="upload-actions">
+        <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">📁 Selecionar arquivo CSV</button>
+        <button class="btn btn-secondary" onclick="loadExemplo()">Ver exemplo</button>
+      </div>
+      <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="handleFileSelect(event)">
+    </div>
+    <div id="uploadSuccess" style="display:none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <span class="upload-icon" style="color: var(--success)">✓</span>
+          <span class="upload-title" id="loadedInfo"></span>
+        </div>
+        <div class="upload-actions">
+          <button class="btn btn-secondary" onclick="document.getElementById('fileInput').click()">🔄 Trocar arquivo</button>
+          <button class="btn btn-danger" onclick="limpar()">Limpar tudo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-header" onclick="toggleSettings()">
+      <h3>⚙️ Configurações de taxas e capacidade</h3>
+      <span class="toggle-icon" id="toggleIcon">▼</span>
+    </div>
+    <div class="settings-body" id="settingsBody">
+
+      <div class="royalty-big">
+        <label>Royalty Stayinn (% sobre líquido)</label>
+        <input type="number" id="royaltyInput" value="7" min="0" max="100" step="0.1" onchange="saveSettings(); renderAll();">
+        <span class="pct">%</span>
+        <small>Esta é a porcentagem que a Stayinn cobra. Aplica nos canais marcados como "tem royalty" na tabela abaixo. Ajuste por cliente.</small>
+      </div>
+
+      <div class="settings-grid">
+        <div class="settings-group">
+          <h4>Canais e comissões</h4>
+          <table class="channels-table">
+            <thead>
+              <tr>
+                <th>Canal</th>
+                <th class="center">% Comissão</th>
+                <th class="center">Tem royalty?</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="channelsBody"></tbody>
+          </table>
+          <button class="add-channel-btn" onclick="addChannel()">+ adicionar canal</button>
+        </div>
+
+        <div class="settings-group">
+          <h4>Capacidade da unidade</h4>
+          <div class="settings-row">
+            <label>Total de unidades / camas:</label>
+            <input type="number" id="capacityInput" value="" min="0" onchange="saveSettings(); renderAll();">
+          </div>
+          <div class="settings-row">
+            <label>Dias no período (mês):</label>
+            <input type="number" id="daysInput" value="30" min="1" max="31" onchange="saveSettings(); renderAll();">
+          </div>
+          <div class="settings-row" style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px;">
+            <label style="color: var(--muted);">Total room-nights disponíveis:</label>
+            <span id="totalRoomNights" style="font-weight: 700; color: var(--navy);">—</span>
+          </div>
+
+          <div style="margin-top: 24px;">
+            <button class="btn btn-secondary" onclick="resetSettings()" style="font-size: 12px; padding: 6px 12px;">Restaurar padrão</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dashboard"></div>
+
+  <div class="footer">
+    <strong>Stay Inn</strong> · Dashboard de Reservas · Sobe o CSV e tudo se atualiza
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ============= STATE =============
+const STORAGE_KEY = 'stayinn_v4';
+const SETTINGS_KEY = 'stayinn_settings_v4';
+let reservas = [];
+
+const defaultChannels = [
+  // HQBeds direto
+  { canal: 'hqb2',             comissao: 0,   royalty: true },
+  { canal: 'hw2',              comissao: 0,   royalty: true },
+  // OTAs
+  { canal: 'boo',              comissao: 13,  royalty: true },  // Booking
+  { canal: 'exp',              comissao: 0,   royalty: true },  // Expedia (desconta na fonte)
+  { canal: 'air',              comissao: 0,   royalty: true },  // Airbnb
+  { canal: 'deco',             comissao: 0,   royalty: true },  // Decolar (desconta na fonte)
+  { canal: 'other',            comissao: 0,   royalty: false }, // Direto sem intermediário
+  { canal: 'website',          comissao: 0,   royalty: true },  // Site próprio
+  // Canais com intermediário
+  { canal: 'callcenter',       comissao: 3,   royalty: true },
+  { canal: 'callce',           comissao: 3,   royalty: true },  // callcenter abreviado
+  { canal: 'googlehotel',      comissao: 0,   royalty: true },
+  { canal: 'centra_reservas',  comissao: 3,   royalty: true },
+  { canal: 'centra_de_reserv', comissao: 3,   royalty: true },
+  // Direto sem royalty
+  { canal: 'walkin',           comissao: 0,   royalty: false },
+  { canal: 'whatsapp',         comissao: 0,   royalty: false },
+  { canal: 'recomendation',    comissao: 0,   royalty: false },
+  { canal: 'bnw',              comissao: 0,   royalty: false }, // sem royalty
+  { canal: 'Outros',           comissao: 0,   royalty: false },
+];
+
+let settings = {
+  royalty: 7,
+  capacity: 0,
+  days: 30,
+  channels: JSON.parse(JSON.stringify(defaultChannels)),
+};
+
+// Normaliza status pra aceitar variantes (ex: "No Show", "no-show", "NoShow")
+function normStatus(s) {
+  return (s || '').toString().toLowerCase().replace(/[\s\-_]/g, '');
+}
+const statusBadgeMap = {
+  'nova': 'badge-purple', 'confirmada': 'badge-info',
+  'emanalise': 'badge-warning',
+  'hospedado': 'badge-success', 'encerrada': 'badge-gray',
+  'cancelada': 'badge-danger', 'noshow': 'badge-danger',
+  'cancelada/canceladapormodificação': 'badge-danger',
+};
+function statusBadgeFor(s) { return statusBadgeMap[normStatus(s)] || 'badge-gray'; }
+// Só exclui canceladas — No Show, Hospedado, Encerrada, Nova etc. entram
+function isInativo(s) {
+  const n = normStatus(s);
+  return n === 'cancelada' || n === 'canceladapormodificacao' || n === 'canceladamodificacao';
+}
+
+// ============= UTILITIES =============
+function num(x) {
+  if (x === null || x === undefined || x === '') return 0;
+  if (typeof x === 'number') return x;
+  let s = String(x).trim().replace(/R\$\s*/g, '').replace(/\s/g, '');
+  if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (s.includes(',')) s = s.replace(',', '.');
+  const v = parseFloat(s);
+  return isNaN(v) ? 0 : v;
+}
+
+function parseData(x) {
+  if (!x) return null;
+  if (x instanceof Date) return x;
+  const s = String(x).trim();
+  const m = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if (m) {
+    let [, d, mo, y] = m;
+    if (y.length === 2) y = '20' + y;
+    return new Date(parseInt(y), parseInt(mo) - 1, parseInt(d));
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+const brl = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+const brl2 = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+function toast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============= CSV PARSING =============
+function parseCSVLine(line) {
+  const fields = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQuotes && line[i+1] === '"') { current += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (c === ';' && !inQuotes) {
+      fields.push(current); current = '';
+    } else current += c;
+  }
+  fields.push(current);
+  return fields;
+}
+
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length === 0) return [];
+  const headers = parseCSVLine(lines[0]).map(h => h.trim().replace(/^"|"$/g, ''));
+
+  // Posições das colunas do HQBeds
+  const idx = {
+    reserva: headers.findIndex(h => h.toLowerCase() === 'reserva'),
+    de: headers.findIndex(h => h.toLowerCase() === 'de'),
+    ate: headers.findIndex(h => h.toLowerCase() === 'até' || h.toLowerCase() === 'ate'),
+    nome: headers.findIndex(h => h.toLowerCase() === 'nome'),
+    sobrenome: headers.findIndex(h => h.toLowerCase() === 'sobrenome'),
+    total: headers.findIndex(h => h.toLowerCase().includes('total acomoda') && h.toLowerCase().includes('desconto')),
+    pagamentos: headers.findIndex(h => h.toLowerCase() === 'pagamentos'),
+    saldo: headers.findIndex(h => h.toLowerCase() === 'saldo'),
+    origem: headers.findIndex(h => h.toLowerCase() === 'origem'),
+    status: headers.findIndex(h => h.toLowerCase() === 'status'),
+  };
+
+  if (idx.reserva < 0 || idx.total < 0 || idx.origem < 0) {
+    throw new Error('CSV nao parece do HQBeds (colunas esperadas nao encontradas)');
+  }
+
+  const out = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = parseCSVLine(lines[i]);
+    if (cols.length < 5) continue;
+    // Ignorar linha de totais do HQBeds (sem número de reserva válido)
+    const numReserva = (cols[idx.reserva] || '').trim();
+    if (!numReserva || isNaN(parseFloat(numReserva))) continue;
+    // Ignorar linhas sem origem (podem ser subtotais ou linhas vazias)
+    const origemVal = (cols[idx.origem] || '').trim();
+    if (!origemVal) continue;
+    out.push({
+      reserva: numReserva,
+      checkin: idx.de >= 0 ? parseData(cols[idx.de]) : null,
+      checkout: idx.ate >= 0 ? parseData(cols[idx.ate]) : null,
+      nome: ((cols[idx.nome] || '') + ' ' + (cols[idx.sobrenome] || '')).trim(),
+      total: num(cols[idx.total]),
+      pagamentos: num(cols[idx.pagamentos]),
+      saldo: num(cols[idx.saldo]),
+      origem: (cols[idx.origem] || '').trim(),
+      status: (cols[idx.status] || '').trim(),
+    });
+  }
+  return out;
+}
+
+// ============= FILE UPLOAD =============
+function handleFileSelect(event) {
+  const file = event.target.files[0];
+  if (file) loadFile(file);
+}
+
+function loadFile(file) {
+  if (!file.name.toLowerCase().endsWith('.csv')) {
+    toast('Por favor, envie um arquivo .csv', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    // Tentar primeiro como UTF-8, se falhar como ISO-8859-1
+    let text;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(e.target.result);
+    } catch {
+      text = new TextDecoder('iso-8859-1').decode(e.target.result);
+    }
+    // Se vier com caracteres ?, refazer com iso-8859-1
+    if (text.includes('�') || text.includes('At?')) {
+      text = new TextDecoder('iso-8859-1').decode(e.target.result);
+    }
+    try {
+      reservas = parseCSV(text);
+      if (reservas.length === 0) {
+        toast('Nenhuma reserva encontrada no arquivo', 'error');
+        return;
+      }
+      saveState();
+      updateUploadUI(file.name);
+      renderAll();
+      toast(`${reservas.length} reservas carregadas`, 'success');
+    } catch (err) {
+      toast('Erro: ' + err.message, 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function updateUploadUI(filename) {
+  document.getElementById('uploadZone').classList.add('has-data');
+  document.getElementById('uploadDefault').style.display = 'none';
+  document.getElementById('uploadSuccess').style.display = 'block';
+  document.getElementById('loadedInfo').textContent =
+    `${reservas.length} reservas carregadas` + (filename ? ` de ${filename}` : '');
+}
+
+// Drag and drop
+const uploadZone = document.getElementById('uploadZone');
+['dragenter', 'dragover'].forEach(evt => {
+  uploadZone.addEventListener(evt, e => {
+    e.preventDefault(); e.stopPropagation();
+    uploadZone.classList.add('dragging');
+  });
+});
+['dragleave', 'drop'].forEach(evt => {
+  uploadZone.addEventListener(evt, e => {
+    e.preventDefault(); e.stopPropagation();
+    uploadZone.classList.remove('dragging');
+  });
+});
+uploadZone.addEventListener('drop', e => {
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+
+function loadExemplo() {
+  const exemploCSV = `Reserva;Data;De;Até;Quarto(s);Nome;Sobrenome;E-Mail;Telefone;País;Idioma;Unidades;Hóspede(s);"Total da Acomodação";"Taxas Adicionais";"Desconto na Acomodação";"Desconto Geral";"Cupom de Desconto";Valor;"Total Acomodação c/ Desconto";"Depósito Booker";Consumação;"Total Geral";Reembolso;Pagamentos;Saldo;Origem;ID;Status;Label;"Vem de onde";"Vai para onde";Usuário
+1001;01/04/2026;01/04/2026;03/04/2026;Quarto;Ariadne;Silva;;;;;1;2;335,00;0;0;0;;0;335,00;0;0;335,00;0;335,00;0;hqb2;;Encerrada;;;;system
+1002;01/04/2026;01/04/2026;03/04/2026;Quarto;Ekin;Turkmen;;;;;1;2;280,00;0;0;0;;0;280,00;0;0;280,00;0;280,00;0;walkin;;Encerrada;;;;system
+1003;02/04/2026;02/04/2026;04/04/2026;Quarto;Carlos;Zoppas;;;;;1;2;420,00;0;0;0;;0;420,00;0;0;420,00;0;420,00;0;boo;;Encerrada;;;;system
+1004;03/04/2026;03/04/2026;05/04/2026;Quarto;Diandra;Santos;;;;;1;2;560,00;0;0;0;;0;560,00;0;0;560,00;0;560,00;0;boo;;Encerrada;;;;system
+1005;05/04/2026;05/04/2026;06/04/2026;Quarto;Julliano;Costa;;;;;1;2;270,00;0;0;0;;0;270,00;0;0;270,00;0;270,00;0;walkin;;Encerrada;;;;system
+1006;06/04/2026;06/04/2026;08/04/2026;Quarto;Pereira;Souza;;;;;1;2;320,00;0;0;0;;0;320,00;0;0;320,00;0;320,00;0;air;;Encerrada;;;;system
+1007;08/04/2026;08/04/2026;10/04/2026;Quarto;Wilmar;Lima;;;;;1;2;180,00;0;0;0;;0;180,00;0;0;180,00;0;180,00;0;whatsapp;;Encerrada;;;;system
+1008;12/04/2026;15/04/2026;17/04/2026;Quarto;Marina;Reis;;;;;1;2;890,00;0;0;0;;0;890,00;0;0;890,00;0;445,00;-445,00;boo;;Confirmada;;;;system
+1009;15/04/2026;15/04/2026;17/04/2026;Quarto;Lucas;Andrade;;;;;1;3;1120,00;0;0;0;;0;1120,00;0;0;1120,00;0;0;-1120,00;boo;;Em analise;;;;system
+1010;20/04/2026;20/04/2026;22/04/2026;Quarto;Cristian;Lopez;;;;;1;2;283,00;0;0;0;;0;283,00;0;0;283,00;0;283,00;0;callcenter;;Encerrada;;;;system`;
+  reservas = parseCSV(exemploCSV);
+  document.getElementById('unidade-input').textContent = 'GRAFFI BEACH';
+  document.getElementById('periodo-input').textContent = 'abril/2026';
+  saveState();
+  updateUploadUI('exemplo.csv');
+  renderAll();
+  toast(`Exemplo carregado: ${reservas.length} reservas`, 'success');
+}
+
+function limpar() {
+  if (!confirm('Limpar todos os dados? (as configurações ficam salvas)')) return;
+  reservas = [];
+  document.getElementById('uploadZone').classList.remove('has-data');
+  document.getElementById('uploadDefault').style.display = 'block';
+  document.getElementById('uploadSuccess').style.display = 'none';
+  document.getElementById('unidade-input').textContent = '';
+  document.getElementById('periodo-input').textContent = '';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('dashboard').innerHTML = emptyState();
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+// ============= SETTINGS =============
+function toggleSettings() {
+  const body = document.getElementById('settingsBody');
+  const icon = document.getElementById('toggleIcon');
+  body.classList.toggle('open');
+  icon.classList.toggle('open');
+}
+
+function renderChannels() {
+  const tbody = document.getElementById('channelsBody');
+  tbody.innerHTML = '';
+  settings.channels.forEach((ch, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" value="${ch.canal}" onchange="updateChannel(${i}, 'canal', this.value)"></td>
+      <td class="center">
+        <input type="number" value="${ch.comissao}" min="0" max="100" step="0.1"
+          onchange="updateChannel(${i}, 'comissao', parseFloat(this.value)||0)"> %
+      </td>
+      <td class="checkbox-cell">
+        <input type="checkbox" ${ch.royalty ? 'checked' : ''}
+          onchange="updateChannel(${i}, 'royalty', this.checked)">
+      </td>
+      <td><button class="remove-btn" onclick="removeChannel(${i})" title="remover">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateChannel(i, field, value) {
+  settings.channels[i][field] = value;
+  saveSettings();
+  renderAll();
+}
+
+function addChannel() {
+  settings.channels.push({ canal: 'novo_canal', comissao: 0, royalty: false });
+  renderChannels();
+  saveSettings();
+}
+
+function removeChannel(i) {
+  if (!confirm(`Remover ${settings.channels[i].canal}?`)) return;
+  settings.channels.splice(i, 1);
+  renderChannels();
+  saveSettings();
+  renderAll();
+}
+
+function resetSettings() {
+  if (!confirm('Restaurar configurações para o padrão? (Stayinn 7%, canais padrão)')) return;
+  settings = {
+    royalty: 7,
+    capacity: settings.capacity,
+    days: settings.days,
+    channels: JSON.parse(JSON.stringify(defaultChannels)),
+  };
+  document.getElementById('royaltyInput').value = 7;
+  renderChannels();
+  saveSettings();
+  renderAll();
+  toast('Configurações restauradas', 'success');
+}
+
+// ============= PROFILES =============
+const PROFILES_KEY = 'stayinn_profiles_v1';
+
+const builtinProfiles = {
+  "Brisas Chalés": {
+    "royalty": 7,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 13,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Chalé Guiados Pelo Alto": {
+    "royalty": 7,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 16,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Estância Nazari": {
+    "royalty": 8,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 16,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Graffi Beach House": {
+    "royalty": 6,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 16,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Graffi City House": {
+    "royalty": 7,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 16,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Happiness House": {
+    "royalty": 8,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 16,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Innbox Canasvieiras Hostel": {
+    "royalty": 7,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 16,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Innbox Canasvieiras Studios": {
+    "royalty": 7,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 16,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Innbox Porto Belo": {
+    "royalty": 6,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 15,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 6,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 6,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 6,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 6,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Lofts Urbano Urubici": {
+    "royalty": 7,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 13,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Pousada Nó de Pinho": {
+    "royalty": 6,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 13,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Pousada Sunset": {
+    "royalty": 6,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 13,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Santê Cabana": {
+    "royalty": 6,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 13,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 4,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Sítios Moriah": {
+    "royalty": 6,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 13,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  },
+  "Tetris Container": {
+    "royalty": 6,
+    "capacity": 0,
+    "days": 30,
+    "channels": [
+      {
+        "canal": "hqb2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "hw2",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "boo",
+        "comissao": 13,
+        "royalty": true
+      },
+      {
+        "canal": "exp",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "air",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "deco",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "other",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "website",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "callcenter",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "callce",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "googlehotel",
+        "comissao": 0,
+        "royalty": true
+      },
+      {
+        "canal": "centra_reservas",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "centra_de_reserv",
+        "comissao": 3,
+        "royalty": true
+      },
+      {
+        "canal": "walkin",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "whatsapp",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "recomendation",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "bnw",
+        "comissao": 0,
+        "royalty": false
+      },
+      {
+        "canal": "Outros",
+        "comissao": 0,
+        "royalty": false
+      }
+    ]
+  }
+};
+
+function getProfiles() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROFILES_KEY)) || {};
+    // Merge built-in profiles with any user-saved ones (user overrides built-in)
+    return { ...builtinProfiles, ...saved };
+  } catch { return builtinProfiles; }
+}
+
+function saveProfiles(profiles) {
+  try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles)); } catch {}
+}
+
+function renderProfileSelect() {
+  const profiles = getProfiles();
+  const sel = document.getElementById('profileSelect');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">— selecionar perfil salvo —</option>';
+  Object.keys(profiles).sort().forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+  if (current) sel.value = current;
+}
+
+function saveProfile() {
+  const unidade = document.getElementById('unidade-input').textContent.trim();
+  const name = unidade || prompt('Nome da unidade para salvar:');
+  if (!name) return;
+  saveSettings();
+  const profiles = getProfiles();
+  profiles[name] = {
+    royalty: settings.royalty,
+    channels: JSON.parse(JSON.stringify(settings.channels)),
+    capacity: settings.capacity,
+    days: settings.days,
+  };
+  saveProfiles(profiles);
+  renderProfileSelect();
+  renderProfileSelect();
+  document.getElementById('profileSelect').value = name;
+  toast('Perfil "' + name + '" salvo!', 'success');
+}
+
+function loadProfile(name) {
+  if (!name) return;
+  const profiles = getProfiles();
+  const p = profiles[name];
+  if (!p) return;
+  settings.royalty = p.royalty;
+  settings.channels = JSON.parse(JSON.stringify(p.channels));
+  if (p.capacity) settings.capacity = p.capacity;
+  if (p.days) settings.days = p.days;
+  document.getElementById('royaltyInput').value = p.royalty;
+  document.getElementById('unidade-input').textContent = name;
+  if (p.capacity) document.getElementById('capacityInput').value = p.capacity;
+  if (p.days) document.getElementById('daysInput').value = p.days;
+  renderChannels();
+  saveSettings();
+  renderAll();
+  toast('Perfil "' + name + '" carregado!', 'success');
+}
+
+function deleteProfile() {
+  const sel = document.getElementById('profileSelect');
+  const name = sel.value;
+  if (!name) { toast('Selecione um perfil para excluir', 'error'); return; }
+  if (!confirm('Excluir perfil "' + name + '"?')) return;
+  const profiles = getProfiles();
+  delete profiles[name];
+  saveProfiles(profiles);
+  renderProfileSelect();
+  toast('Perfil "' + name + '" excluído', 'success');
+}
+
+function loadSettings() {
+  try {
+    const s = localStorage.getItem(SETTINGS_KEY);
+    if (s) settings = { ...settings, ...JSON.parse(s) };
+  } catch {}
+  document.getElementById('royaltyInput').value = settings.royalty;
+  document.getElementById('capacityInput').value = settings.capacity || '';
+  document.getElementById('daysInput').value = settings.days;
+  renderChannels();
+  updateRoomNights();
+}
+
+function saveSettings() {
+  settings.royalty = parseFloat(document.getElementById('royaltyInput').value) || 0;
+  settings.capacity = parseInt(document.getElementById('capacityInput').value) || 0;
+  settings.days = parseInt(document.getElementById('daysInput').value) || 30;
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {}
+  updateRoomNights();
+}
+
+function updateRoomNights() {
+  const rn = settings.capacity * settings.days;
+  document.getElementById('totalRoomNights').textContent = rn > 0 ? rn.toLocaleString('pt-BR') : '—';
+}
+
+// ============= COMPUTE =============
+function computeRow(r) {
+  const ch = settings.channels.find(c => c.canal.toLowerCase() === (r.origem || '').toLowerCase());
+  const comissaoPct = ch ? ch.comissao : 0;
+  const aplicaRoyalty = ch ? ch.royalty : false;
+
+  const comissao = r.total * (comissaoPct / 100);
+  const liquido = r.total - comissao;
+  const royalties = aplicaRoyalty ? liquido * (settings.royalty / 100) : 0;
+  const stayinn = royalties;
+  return { ...r, comissao, liquido, royalties, stayinn };
+}
+
+// ============= STATE PERSISTENCE =============
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      reservas: reservas.map(r => ({
+        ...r,
+        checkin: r.checkin?.toISOString(),
+        checkout: r.checkout?.toISOString(),
+      })),
+      unidade: document.getElementById('unidade-input').textContent,
+      periodo: document.getElementById('periodo-input').textContent,
+    }));
+  } catch {}
+}
+
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (!s) return false;
+    const d = JSON.parse(s);
+    if (d.reservas) {
+      reservas = d.reservas.map(r => ({
+        ...r,
+        checkin: r.checkin ? new Date(r.checkin) : null,
+        checkout: r.checkout ? new Date(r.checkout) : null,
+      }));
+    }
+    if (d.unidade) document.getElementById('unidade-input').textContent = d.unidade;
+    if (d.periodo) document.getElementById('periodo-input').textContent = d.periodo;
+    if (reservas.length > 0) {
+      updateUploadUI();
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+// ============= RENDER =============
+function emptyState() {
+  return `<div class="empty-state">
+    <div class="icon">📋</div>
+    <p style="font-size:15px; margin-bottom:6px;"><strong>Nenhum dado ainda</strong></p>
+    <p>Faça upload do CSV do HQBeds acima ou clique em "Ver exemplo".</p>
+  </div>`;
+}
+
+function renderAll() {
+  renderDashboard();
+}
+
+function renderDashboard() {
+  if (reservas.length === 0) {
+    document.getElementById('dashboard').innerHTML = emptyState();
+    return;
+  }
+
+  // Aplicar calculo em cada reserva
+  const dados = reservas.map(computeRow);
+  const ativas = dados.filter(r => !isInativo(r.status));
+  const totalReservas = ativas.length;
+  const receitaBruta = ativas.reduce((s, r) => s + r.total, 0);
+  const totalNoites = ativas.reduce((s, r) => {
+    if (r.checkin && r.checkout)
+      return s + Math.max(0, Math.round((r.checkout - r.checkin) / 86400000));
+    return s;
+  }, 0);
+  const adr = totalNoites > 0 ? receitaBruta / totalNoites : 0;
+  const totalRoomNights = settings.capacity * settings.days;
+  const ocupacao = totalRoomNights > 0 ? (totalNoites / totalRoomNights) * 100 : 0;
+
+  // Por canal
+  const byCanal = {};
+  dados.forEach(r => {
+    const k = r.origem || '(sem canal)';
+    if (!byCanal[k]) byCanal[k] = { reservas: 0, receita: 0, comissao: 0, liquido: 0, royalties: 0 };
+    byCanal[k].reservas++;
+    if (!isInativo(r.status)) {
+      byCanal[k].receita += r.total;
+      byCanal[k].comissao += r.comissao;
+      byCanal[k].liquido += r.liquido;
+      byCanal[k].royalties += r.royalties;
+    }
+  });
+  const canais = Object.entries(byCanal).sort((a,b) => b[1].reservas - a[1].reservas);
+  const totalCanalReservas = canais.reduce((s, [,v]) => s + v.reservas, 0);
+  const totalCanalReceita = canais.reduce((s, [,v]) => s + v.receita, 0);
+  const maxCanal = canais[0]?.[1].reservas || 1;
+
+  // Por status
+  const byStatus = {};
+  dados.forEach(r => {
+    // Agrupar "Cancelada por Modificação" junto com "Cancelada"
+    let k = r.status || '(sem status)';
+    const kNorm = normStatus(k);
+    if (kNorm === 'canceladapormodificacao' || kNorm === 'canceladamodificacao') k = 'Cancelada/Cancelada por Modificação';
+    if (kNorm === 'cancelada') k = 'Cancelada/Cancelada por Modificação';
+    if (!byStatus[k]) byStatus[k] = { qtd: 0, receita: 0 };
+    byStatus[k].qtd++;
+    byStatus[k].receita += r.total;
+  });
+  const statuses = Object.entries(byStatus).sort((a,b) => b[1].qtd - a[1].qtd);
+  const totalStatusQtd = statuses.reduce((s, [,v]) => s + v.qtd, 0);
+  const totalStatusRec = statuses.reduce((s, [,v]) => s + v.receita, 0);
+
+  // Stayinn
+  const totalComissao = dados.reduce((s, r) => s + (isInativo(r.status) ? 0 : r.comissao), 0);
+  const totalLiquido = dados.reduce((s, r) => s + (isInativo(r.status) ? 0 : r.liquido), 0);
+  const totalRoyalties = dados.reduce((s, r) => s + (isInativo(r.status) ? 0 : r.royalties), 0);
+  const totalStayinn = dados.reduce((s, r) => s + (isInativo(r.status) ? 0 : r.stayinn), 0);
+
+  let html = '';
+
+  html += `<div class="kpis">
+    <div class="kpi-card">
+      <div class="kpi-label">Reservas Ativas</div>
+      <div class="kpi-value">${totalReservas}</div>
+      <div class="kpi-sub">de ${reservas.length} no total</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Receita Bruta</div>
+      <div class="kpi-value">${brl(receitaBruta)}</div>
+      <div class="kpi-sub">excluindo cancelados</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Diária Média</div>
+      <div class="kpi-value">${brl(adr)}</div>
+      <div class="kpi-sub">${totalNoites} noites</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">${totalRoomNights > 0 ? 'Taxa de Ocupação' : 'Total Noites'}</div>
+      <div class="kpi-value">${totalRoomNights > 0 ? ocupacao.toFixed(1) + '%' : totalNoites}</div>
+      <div class="kpi-sub">${totalRoomNights > 0 ? `de ${totalRoomNights} disponíveis` : 'soma das estadias'}</div>
+    </div>
+  </div>`;
+
+  html += `<div class="section">
+    <div class="section-title">Venda por Canal</div>
+    <div class="grid-2">
+      <div>
+        <table>
+          <thead><tr>
+            <th>Canal</th><th class="center">Reservas</th><th class="center">% Total</th><th class="right">Receita</th>
+          </tr></thead>
+          <tbody>`;
+  canais.forEach(([nome, v]) => {
+    const pct = totalCanalReservas ? (v.reservas / totalCanalReservas) * 100 : 0;
+    const barW = (v.reservas / maxCanal) * 100;
+    html += `<tr>
+      <td><strong>${nome}</strong></td>
+      <td class="center">${v.reservas}</td>
+      <td class="center">
+        <div class="bar-cell">
+          <span style="min-width:36px">${pct.toFixed(1)}%</span>
+          <span class="mini-bar"><span class="mini-bar-fill" style="width:${barW}%"></span></span>
+        </div>
+      </td>
+      <td class="right">${brl(v.receita)}</td>
+    </tr>`;
+  });
+  html += `<tr class="total">
+    <td>TOTAL</td><td class="center">${totalCanalReservas}</td>
+    <td class="center">100,0%</td><td class="right">${brl(totalCanalReceita)}</td>
+  </tr></tbody></table>
+      </div>
+      <div><div class="chart-container"><canvas id="chartCanal"></canvas></div></div>
+    </div>
+  </div>`;
+
+  html += `<div class="section">
+    <div class="section-title">Status das Reservas</div>
+    <div class="grid-2">
+      <div>
+        <table>
+          <thead><tr>
+            <th>Status</th><th class="center">Qtd</th><th class="center">% Total</th><th class="right">Receita</th>
+          </tr></thead>
+          <tbody>`;
+  statuses.forEach(([nome, v]) => {
+    const pct = totalStatusQtd ? (v.qtd / totalStatusQtd) * 100 : 0;
+    const badgeClass = statusBadgeFor(nome);
+    html += `<tr>
+      <td><span class="badge ${badgeClass}">${nome}</span></td>
+      <td class="center">${v.qtd}</td>
+      <td class="center">${pct.toFixed(1)}%</td>
+      <td class="right">${brl(v.receita)}</td>
+    </tr>`;
+  });
+  html += `<tr class="total">
+    <td>TOTAL</td><td class="center">${totalStatusQtd}</td>
+    <td class="center">100,0%</td><td class="right">${brl(totalStatusRec)}</td>
+  </tr></tbody></table>
+      </div>
+      <div><div class="chart-container"><canvas id="chartStatus"></canvas></div></div>
+    </div>
+  </div>`;
+
+  html += `<div class="stayinn">
+    <div class="section-title">💼 Repasses Stayinn (royalty ${settings.royalty}%)</div>
+    <div class="pix-section">
+      <div class="pix-left">
+        <div class="pix-label">Total a Pagar Stayinn</div>
+        <div class="pix-value">${brl2(totalRoyalties)}</div>
+      </div>
+      <div class="pix-right">
+        <div class="pix-qr-label">📲 Pagar via Pix</div>
+        <div class="pix-qr-wrap">
+          <img src="data:image/png;base64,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" width="180" height="180" alt="QR Code Pix Stay Inn">
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('dashboard').innerHTML = html;
+
+
+  // Charts
+  const colors = ['#0F2747','#C8A95E','#1976D2','#2D7A4F','#D4A03E','#B83A3A','#6C5CE7','#999','#5B7B9A','#A0826D','#7CA9C9','#888'];
+
+  const ctxC = document.getElementById('chartCanal');
+  if (ctxC) {
+    new Chart(ctxC, {
+      type: 'doughnut',
+      data: {
+        labels: canais.filter(c => c[1].reservas > 0).map(c => c[0]),
+        datasets: [{
+          data: canais.filter(c => c[1].reservas > 0).map(c => c[1].reservas),
+          backgroundColor: colors, borderColor: '#FFFFFF', borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { font: { size: 11 }, padding: 10, usePointStyle: true } },
+          tooltip: { callbacks: {
+            label: ctx => `${ctx.label}: ${ctx.parsed} (${((ctx.parsed/totalCanalReservas)*100).toFixed(1)}%)`
+          }}
+        },
+        cutout: '60%'
+      }
+    });
+  }
+
+  const ctxS = document.getElementById('chartStatus');
+  if (ctxS) {
+    const statusColors = statuses.map(([nome]) => {
+      const map = {'hospedado':'#2D7A4F','encerrada':'#6B7280','confirmada':'#1976D2',
+        'emanalise':'#D4A03E','cancelada':'#B83A3A','noshow':'#B83A3A','nova':'#7F77DD',
+        'cancelada/canceladapormodificação':'#B83A3A'};
+      return map[normStatus(nome)] || '#888';
+    });
+    new Chart(ctxS, {
+      type: 'bar',
+      data: {
+        labels: statuses.map(s => s[0]),
+        datasets: [{ label: 'Reservas', data: statuses.map(s => s[1].qtd),
+          backgroundColor: statusColors, borderRadius: 6 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: '#F0F0F0' }, ticks: { font: { size: 11 } } },
+          y: { grid: { display: false }, ticks: { font: { size: 12, weight: 600 } } }
+        }
+      }
+    });
+  }
+}
+
+// ============= INIT =============
+document.getElementById('unidade-input').addEventListener('blur', saveState);
+document.getElementById('periodo-input').addEventListener('blur', saveState);
+
+loadSettings();
+renderProfileSelect();
+if (!loadState()) {
+  document.getElementById('dashboard').innerHTML = emptyState();
+} else {
+  renderAll();
+}
+</script>
+</body>
+</html>
